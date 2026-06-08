@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storfiskern Lakselva</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a1510;
+      --bg2: #111d16;
+      --card: #162319;
+      --card2: #1c2e21;
+      --text: #ecf4ee;
+      --muted: #7fa98a;
+      --accent: #4caf74;
+      --accent2: #2d7a50;
+      --gold: #c8a84b;
+      --warn: #e07040;
+      --border: rgba(76,175,116,0.18);
+      --border2: rgba(76,175,116,0.38);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 18px;
+    }
+
+    /* Subtle grain texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Deep radial glow behind content */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(44,120,80,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 48px 32px 64px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 44px;
+      flex-wrap: wrap;
+    }
+
+    .header-left {}
+
+    .eyebrow {
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 6vw, 4.4rem);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.05;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .coord {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-top: 10px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+    }
+
+    .rain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 20px;
+      border-radius: 100px;
+      font-size: 1rem;
+      font-weight: 500;
+      background: rgba(76,175,116,0.12);
+      border: 1px solid var(--border2);
+      color: var(--accent);
+      transition: all 0.3s;
+    }
+
+    .rain-badge.warn {
+      background: rgba(224,112,64,0.12);
+      border-color: rgba(224,112,64,0.4);
+      color: var(--warn);
+    }
+
+    .rain-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--text);
+      padding: 12px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      text-decoration: none;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+    }
+    .btn:hover { background: var(--card2); border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent2); border-color: var(--accent); color: var(--text); font-weight: 500; }
+    .btn-primary:hover { background: var(--accent); color: #0a1510; }
+
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* Status row */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Metric cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 28px 26px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .card:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent2), transparent);
+    }
+
+    .card-icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      background: rgba(76,175,116,0.12);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      color: var(--accent);
+    }
+
+    .card-icon svg { width: 20px; height: 20px; }
+
+    .card-label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      font-size: 2.6rem;
+      font-weight: 300;
+      line-height: 1.05;
+      color: var(--text);
+      font-family: 'Playfair Display', serif;
+    }
+
+    .card-sub {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-top: 8px;
+      font-weight: 300;
+    }
+
+    /* Chart cards */
+    .chart-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 30px 28px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent2), transparent);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .legend {
+      display: flex;
+      gap: 18px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 10px; height: 3px;
+      border-radius: 2px;
+    }
+
+    canvas { width: 100% !important; }
+    #tideChart { height: 340px !important; }
+    #weatherChart { height: 300px !important; }
+
+    /* Warning */
+    .warning-box {
+      display: none;
+      background: rgba(224,112,64,0.1);
+      border: 1px solid rgba(224,112,64,0.35);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 1rem;
+      color: var(--warn);
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .warning-box svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 36px 0;
+    }
+
+    /* Footer */
+    .footer {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.8;
+      font-weight: 300;
+    }
+
+    @media (max-width: 600px) {
+      .wrapper { padding: 24px 18px 48px; }
+      h1 { font-size: 2.4rem; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+
+    <div class="header">
+      <div class="header-left">
+        <p class="eyebrow">Lakseelvdalen · Finnmark</p>
+        <h1>Storfiskern<br>Lakselva</h1>
+        <p class="coord">70.0511° N &nbsp;·&nbsp; 24.9717° Ø &nbsp;·&nbsp; 18 moh</p>
+      </div>
+      <div id="rainStatus" class="rain-badge">
+        <span class="rain-dot"></span>
+        Laster…
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="loadAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Oppdater
+      </button>
+      <a href="https://sildre.nve.no/station/224.1.0" target="_blank" class="btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Vannstand (Sildre)
+      </a>
+      <a href="https://www.natureit.no/nb/salmon/Lakselva%20-%20Leavdnjajohka%20-%20Lemmijoki/5213044" target="_blank" class="btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        Fiskekort (Natureit)
+      </a>
+    </div>
+
+    <div class="status-row">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="status">Klar.</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 19.5c2.5-3 5-6 9.5-6s7 3 9.5 6M12 3C8 3 5 6 5 10c0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z"/></svg>
+        </div>
+        <div class="card-label">Neste flo</div>
+        <div class="card-value" id="nextHigh">—</div>
+        <div class="card-sub" id="nextHighMeta"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 5c2.5 3 5 6 9.5 6s7-3 9.5-6M19 12H5"/></svg>
+        </div>
+        <div class="card-label">Neste fjære</div>
+        <div class="card-value" id="nextLow">—</div>
+        <div class="card-sub" id="nextLowMeta"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
+        </div>
+        <div class="card-label">Temperatur nå</div>
+        <div class="card-value" id="currentTemp">—</div>
+        <div class="card-sub" id="currentTempMeta">Lufttemperatur i skyggen</div>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/></svg>
+        </div>
+        <div class="card-label">Vind nå</div>
+        <div class="card-value" id="currentWind">—</div>
+        <div class="card-sub" id="currentWindMeta"></div>
+      </div>
+    </div>
+
+    <div id="warningBox" class="warning-box" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span id="warningText"></span>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <p class="chart-title">Vannstand · neste 36 timer</p>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#4caf74;"></div>
+            Tidevann (cm)
+          </div>
+        </div>
+      </div>
+      <canvas id="tideChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <p class="chart-title">Vær · neste 24 timer</p>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#e07040;"></div>
+            Temp (°C)
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#5ba0d0;"></div>
+            Vind (m/s)
+          </div>
+        </div>
+      </div>
+      <canvas id="weatherChart"></canvas>
+    </div>
+
+    <hr class="divider">
+    <p class="footer">
+      Tidevannsdata: Kartverket &nbsp;·&nbsp; Værdata: Meteorologisk institutt (api.met.no) &nbsp;·&nbsp; Fiskekort: Natureit<br>
+      Tips: Åpne siden via lokal webserver dersom data ikke lastes fra disk.
+    </p>
+
+  </div>
+
+  <script>
+    const LAT = 70.0511;
+    const LON = 24.9717;
+    const ALTITUDE = 18;
+
+    let tideChart, weatherChart;
+
+    const chartDefaults = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a2b20',
+          borderColor: 'rgba(76,175,116,0.35)',
+          borderWidth: 1,
+          titleColor: '#7fa98a',
+          bodyColor: '#e8f0ea',
+          padding: 10,
+          cornerRadius: 8,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(76,175,116,0.08)', drawBorder: false },
+          ticks: { color: '#7fa98a', font: { family: "'DM Sans', sans-serif", size: 13 }, maxRotation: 30 }
+        },
+        y: {
+          grid: { color: 'rgba(76,175,116,0.08)', drawBorder: false },
+          ticks: { color: '#7fa98a', font: { family: "'DM Sans', sans-serif", size: 13 } }
+        }
+      }
+    };
+
+    function setStatus(text, loading = false) {
+      document.getElementById("status").textContent = text;
+      document.getElementById("statusDot").style.background = loading ? '#c8a84b' : '#4caf74';
+    }
+
+    function setWarning(text = "") {
+      const box = document.getElementById("warningBox");
+      if (!text) { box.style.display = "none"; }
+      else { box.style.display = "flex"; document.getElementById("warningText").textContent = text; }
+    }
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function formatDateLocal(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+    function formatTimePretty(dateStr) { return new Date(dateStr).toLocaleString("no-NO", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }); }
+    function degToCompass(deg) { if (deg == null) return "ukjent"; const dirs = ["N","NØ","Ø","SØ","S","SV","V","NV"]; return dirs[Math.round(deg/45)%8]; }
+
+    async function fetchTideData() {
+      const now = new Date();
+      const end = new Date(now.getTime() + 36*60*60*1000);
+      const [seriesResp, eventsResp] = await Promise.all([
+        fetch(`https://vannstand.kartverket.no/tideapi.php?tide_request=locationdata&lat=${LAT}&lon=${LON}&fromtime=${formatDateLocal(now)}&totime=${formatDateLocal(end)}&datatype=all&refcode=cd&lang=nb&interval=60`),
+        fetch(`https://vannstand.kartverket.no/tideapi.php?tide_request=locationdata&lat=${LAT}&lon=${LON}&fromtime=${formatDateLocal(now)}&totime=${formatDateLocal(end)}&datatype=tab&refcode=cd&lang=nb&interval=60`)
+      ]);
+      const [seriesXml, eventsXml] = [new DOMParser().parseFromString(await seriesResp.text(),"application/xml"), new DOMParser().parseFromString(await eventsResp.text(),"application/xml")];
+      const tideSeries = Array.from(seriesXml.querySelectorAll('waterlevel')).map(n => ({ time: n.getAttribute("time"), value: parseFloat(n.getAttribute("value")) })).filter(x => !isNaN(x.value));
+      const tideEvents = Array.from(eventsXml.querySelectorAll("waterlevel[flag]")).map(n => ({ time: n.getAttribute("time"), value: parseFloat(n.getAttribute("value")), flag: n.getAttribute("flag") }));
+      return { tideSeries, tideEvents };
+    }
+
+    async function fetchWeatherData() {
+      const resp = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${LAT}&lon=${LON}&altitude=${ALTITUDE}`);
+      const data = await resp.json();
+      const ts = data.properties.timeseries;
+      return {
+        current: { temp: ts[0].data.instant.details.air_temperature, wind: ts[0].data.instant.details.wind_speed, windDir: ts[0].data.instant.details.wind_from_direction, rain: ts[0].data.next_1_hours?.details?.precipitation_amount || 0 },
+        weather24h: ts.slice(0,24).map(item => ({ time: item.time, temp: item.data.instant.details.air_temperature, wind: item.data.instant.details.wind_speed }))
+      };
+    }
+
+    function updateCards(tideEvents, w) {
+      const nextHigh = tideEvents.find(x => x.flag === "high");
+      const nextLow  = tideEvents.find(x => x.flag === "low");
+
+      document.getElementById("nextHigh").textContent = nextHigh ? formatTimePretty(nextHigh.time).split(" ").pop() : "–";
+      document.getElementById("nextHighMeta").textContent = nextHigh ? `${formatTimePretty(nextHigh.time).split(" ")[0]} · ${nextHigh.value.toFixed(0)} cm` : "";
+
+      document.getElementById("nextLow").textContent = nextLow ? formatTimePretty(nextLow.time).split(" ").pop() : "–";
+      document.getElementById("nextLowMeta").textContent = nextLow ? `${formatTimePretty(nextLow.time).split(" ")[0]} · ${nextLow.value.toFixed(0)} cm` : "";
+
+      document.getElementById("currentTemp").textContent = `${w.temp.toFixed(1)} °C`;
+      document.getElementById("currentWind").textContent = `${w.wind.toFixed(1)} m/s`;
+      document.getElementById("currentWindMeta").textContent = `Fra ${degToCompass(w.windDir)}`;
+
+      const badge = document.getElementById("rainStatus");
+      if (w.rain > 0) {
+        badge.className = "rain-badge warn";
+        badge.innerHTML = `<span class="rain-dot"></span> Nedbør neste time: ${w.rain.toFixed(1)} mm`;
+      } else {
+        badge.className = "rain-badge";
+        badge.innerHTML = `<span class="rain-dot"></span> Oppholdsvær neste time`;
+      }
+    }
+
+    function drawTideChart(tideSeries) {
+      const ctx = document.getElementById("tideChart").getContext("2d");
+      if (tideChart) tideChart.destroy();
+      tideChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: tideSeries.map(p => formatTimePretty(p.time)),
+          datasets: [{
+            label: "Vannstand (cm)",
+            data: tideSeries.map(p => p.value),
+            borderColor: "#4caf74",
+            borderWidth: 1.5,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: "#4caf74",
+            tension: 0.4,
+            fill: true,
+            backgroundColor: (ctx) => {
+              const g = ctx.chart.ctx.createLinearGradient(0,0,0,260);
+              g.addColorStop(0, "rgba(76,175,116,0.18)");
+              g.addColorStop(1, "rgba(76,175,116,0)");
+              return g;
+            }
+          }]
+        },
+        options: { ...chartDefaults }
+      });
+    }
+
+    function drawWeatherChart(weather24h) {
+      const ctx = document.getElementById("weatherChart").getContext("2d");
+      if (weatherChart) weatherChart.destroy();
+      weatherChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: weather24h.map(p => formatTimePretty(p.time)),
+          datasets: [
+            {
+              label: "Temp (°C)",
+              data: weather24h.map(p => p.temp),
+              borderColor: "#e07040",
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.4,
+              yAxisID: 'y'
+            },
+            {
+              label: "Vind (m/s)",
+              data: weather24h.map(p => p.wind),
+              borderColor: "#5ba0d0",
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            ...chartDefaults.scales,
+            y: { ...chartDefaults.scales.y, position: 'left', title: { display: true, text: '°C', color: '#e07040', font: { size: 13 } } },
+            y1: { ...chartDefaults.scales.y, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'm/s', color: '#5ba0d0', font: { size: 13 } } }
+          }
+        }
+      });
+    }
+
+    async function loadAll() {
+      setStatus("Henter data…", true);
+      setWarning("");
+      try {
+        const [tide, weather] = await Promise.all([fetchTideData(), fetchWeatherData()]);
+        updateCards(tide.tideEvents, weather.current);
+        drawTideChart(tide.tideSeries);
+        drawWeatherChart(weather.weather24h);
+        const now = new Date().toLocaleTimeString("no-NO", { hour:"2-digit", minute:"2-digit" });
+        setStatus(`Oppdatert kl. ${now}`);
+      } catch(e) {
+        setStatus("Feil ved henting.");
+        setWarning("Kunne ikke laste alle vær- eller tidevannsdata. Sjekk internettforbindelsen eller prøv igjen.");
+        console.error(e);
+      }
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
